@@ -1,4 +1,4 @@
-import { Folder, FolderPlus, MessageSquare, Plus, RefreshCw, Search, X, PanelLeftClose } from 'lucide-react';
+import { Archive, Folder, FolderPlus, MessageSquare, Plus, RefreshCw, Search, X, PanelLeftClose } from 'lucide-react';
 import type { TFunction } from 'i18next';
 import { Button, Input } from '../../../../shared/view/ui';
 import { IS_PLATFORM } from '../../../../constants/config';
@@ -24,6 +24,8 @@ type SidebarHeaderProps = {
   isRefreshing: boolean;
   onCreateProject: () => void;
   onCollapseSidebar: () => void;
+  showArchivedSessions: boolean;
+  onToggleArchivedSessions: () => void;
   t: TFunction;
 };
 
@@ -41,6 +43,8 @@ export default function SidebarHeader({
   isRefreshing,
   onCreateProject,
   onCollapseSidebar,
+  showArchivedSessions,
+  onToggleArchivedSessions,
   t,
 }: SidebarHeaderProps) {
   const LogoBlock = () => (
@@ -88,6 +92,18 @@ export default function SidebarHeader({
                   isRefreshing ? 'animate-spin' : ''
                 }`}
               />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn(
+                "h-7 w-7 rounded-lg p-0 hover:bg-accent/80 hover:text-foreground",
+                showArchivedSessions ? "text-foreground bg-accent/60" : "text-muted-foreground"
+              )}
+              onClick={onToggleArchivedSessions}
+              title={showArchivedSessions ? t('archived.hideArchived') : t('archived.showArchived')}
+            >
+              <Archive className="h-3.5 w-3.5" />
             </Button>
             <Button
               variant="ghost"

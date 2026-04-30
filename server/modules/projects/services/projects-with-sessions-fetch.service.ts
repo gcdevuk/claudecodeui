@@ -12,6 +12,7 @@ type SessionSummary = {
   summary: string;
   messageCount: number;
   lastActivity: string;
+  isArchived: boolean;
 };
 
 type SessionsByProvider = Record<'claude' | 'cursor' | 'codex' | 'gemini', SessionSummary[]>;
@@ -22,6 +23,7 @@ type SessionRepositoryRow = {
   custom_name?: string | null;
   updated_at?: string | null;
   created_at?: string | null;
+  isArchived?: number;
 };
 
 export type ProjectListItem = {
@@ -126,6 +128,7 @@ function mapSessionRowToSummary(row: SessionRepositoryRow): SessionSummary {
     summary: row.custom_name || '',
     messageCount: 0,
     lastActivity: row.updated_at ?? row.created_at ?? new Date().toISOString(),
+    isArchived: Boolean(row.isArchived),
   };
 }
 
@@ -280,6 +283,43 @@ export async function getProjectSessionsPage(
     sessionMeta: {
       hasMore: sessionsPage.hasMore,
       total: sessionsPage.total,
+    },
+  };
+}
+
+/**
+ * Loads one paginated slice of archived sessions for a specific project id.
+ */
+export async function getProjectArchivedSessionsPage(
+  projectId: string,
+  options: SessionPaginationOptions = {},
+): Promise<ProjectSessionsPageApiView> {
+  const projectRow = projectsDb.getProjectById(projectId);
+  if (!projectRow) {
+    throw new AppError(`Project "${projectId}" was not found.`, {
+      code: 'PROJECT_NOT_FOUND',
+      statusCode: 404,
+    });
+  }
+
+  const pagination = normalizeSessionPagination(options);
+  const rows = sessionsDb.getArchivedSessionsByProjectPathPage(
+    projectRow.project_path,
+    pagination.limit,
+    pagination.offset,
+  ) as SessionRepositoryRow[];
+  const totalArchived = sessionsDb.countArchivedSessionsByProjectPath(projectRow.project_path);
+  const bucketed = bucketSessionRowsByProvider(rows);
+
+  return {
+    projectId: projectRow.project_id,
+    sessions: bucketed.claude,
+    cursorSessions: bucketed.cursor,
+    codexSessions: bucketed.codex,
+    geminiSessions: bucketed.gemini,
+    sessionMeta: {
+      hasMore: pagination.offset + rows.length < totalArchived,
+      total: totalArchived,
     },
   };
 }

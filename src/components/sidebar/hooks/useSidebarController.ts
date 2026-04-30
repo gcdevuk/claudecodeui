@@ -119,6 +119,8 @@ export function useSidebarController({
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [optimisticStarByProjectId, setOptimisticStarByProjectId] = useState<Map<string, boolean>>(new Map());
   const [loadingMoreProjects, setLoadingMoreProjects] = useState<Set<string>>(new Set());
+  const [showArchivedSessions, setShowArchivedSessions] = useState(false);
+  const [archivedSessionsByProject, setArchivedSessionsByProject] = useState<Map<string, ProjectSession[]>>(new Map());
   const searchSeqRef = useRef(0);
   const eventSourceRef = useRef<EventSource | null>(null);
   const starToggleSequenceByProjectRef = useRef<Map<string, number>>(new Map());
@@ -566,7 +568,7 @@ export function useSidebarController({
     [],
   );
 
-  const confirmDeleteSession = useCallback(async () => {
+  const confirmDeleteSession = useCallback(async (deleteData = false) => {
     if (!sessionDeleteConfirmation) {
       return;
     }
@@ -575,7 +577,7 @@ export function useSidebarController({
     setSessionDeleteConfirmation(null);
 
     try {
-      const response = await api.deleteSession(sessionId);
+      const response = await api.deleteSession(sessionId, deleteData);
 
       if (response.ok) {
         onSessionDelete?.(sessionId);
@@ -592,6 +594,57 @@ export function useSidebarController({
       alert(t('messages.deleteSessionError'));
     }
   }, [onSessionDelete, sessionDeleteConfirmation, t]);
+
+  const restoreSession = useCallback(async (sessionId: string) => {
+    try {
+      const response = await api.restoreSession(sessionId);
+      if (response.ok) {
+        await onRefresh();
+      } else {
+        console.error('[Sidebar] Failed to restore session:', response.status);
+        alert(t('archived.restoreFailed'));
+      }
+    } catch (error) {
+      console.error('[Sidebar] Error restoring session:', error);
+      alert(t('archived.restoreError'));
+    }
+  }, [onRefresh, t]);
+
+  const fetchArchivedSessions = useCallback(async (projectId: string) => {
+    try {
+      const response = await api.fetchArchivedSessions(projectId);
+      if (response.ok) {
+        const data = await response.json();
+        const allArchived = [
+          ...(data.sessions || []),
+          ...(data.cursorSessions || []),
+          ...(data.codexSessions || []),
+          ...(data.geminiSessions || []),
+        ];
+        setArchivedSessionsByProject((prev) => {
+          const next = new Map(prev);
+          next.set(projectId, allArchived);
+          return next;
+        });
+      }
+    } catch (error) {
+      console.error('[Sidebar] Error fetching archived sessions:', error);
+    }
+  }, []);
+
+  const toggleShowArchivedSessions = useCallback(() => {
+    setShowArchivedSessions((prev) => !prev);
+  }, []);
+
+  // Fetch archived sessions for expanded projects when toggle is on
+  useEffect(() => {
+    if (!showArchivedSessions) return;
+    for (const projectId of expandedProjects) {
+      if (!archivedSessionsByProject.has(projectId)) {
+        void fetchArchivedSessions(projectId);
+      }
+    }
+  }, [showArchivedSessions, expandedProjects, archivedSessionsByProject, fetchArchivedSessions]);
 
   const requestProjectDelete = useCallback(
     (project: Project) => {
@@ -753,5 +806,10 @@ export function useSidebarController({
     setDeleteConfirmation,
     setSessionDeleteConfirmation,
     setShowVersionModal,
+    showArchivedSessions,
+    archivedSessionsByProject,
+    toggleShowArchivedSessions,
+    fetchArchivedSessions,
+    restoreSession,
   };
 }

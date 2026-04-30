@@ -10,11 +10,12 @@ type SessionRow = {
   custom_name: string | null;
   created_at: string;
   updated_at: string;
+  isArchived: number;
 };
 
 type SessionMetadataLookupRow = Pick<
   SessionRow,
-  'session_id' | 'provider' | 'project_path' | 'jsonl_path' | 'custom_name' | 'created_at' | 'updated_at'
+  'session_id' | 'provider' | 'project_path' | 'jsonl_path' | 'custom_name' | 'created_at' | 'updated_at' | 'isArchived'
 >;
 
 function normalizeTimestamp(value?: string): string | null {
@@ -87,7 +88,7 @@ export const sessionsDb = {
     const db = getConnection();
     const row = db
       .prepare(
-        `SELECT session_id, provider, project_path, jsonl_path, custom_name, created_at, updated_at
+        `SELECT session_id, provider, project_path, jsonl_path, custom_name, created_at, updated_at, isArchived
          FROM sessions
          WHERE session_id = ?
          ORDER BY updated_at DESC
@@ -102,46 +103,49 @@ export const sessionsDb = {
     const db = getConnection();
     return db
       .prepare(
-        `SELECT session_id, provider, project_path, jsonl_path, custom_name, created_at, updated_at
+        `SELECT session_id, provider, project_path, jsonl_path, custom_name, created_at, updated_at, isArchived
          FROM sessions`
       )
       .all() as SessionRow[];
   },
 
-  getSessionsByProjectPath(projectPath: string): SessionRow[] {
+  getSessionsByProjectPath(projectPath: string, includeArchived = false): SessionRow[] {
     const db = getConnection();
     const normalizedProjectPath = normalizeProjectPath(projectPath);
+    const archivedFilter = includeArchived ? '' : ' AND isArchived = 0';
     return db
       .prepare(
-        `SELECT session_id, provider, project_path, jsonl_path, custom_name, created_at, updated_at
+        `SELECT session_id, provider, project_path, jsonl_path, custom_name, created_at, updated_at, isArchived
          FROM sessions
-         WHERE project_path = ?`
+         WHERE project_path = ?${archivedFilter}`
       )
       .all(normalizedProjectPath) as SessionRow[];
   },
 
-  getSessionsByProjectPathPage(projectPath: string, limit: number, offset: number): SessionRow[] {
+  getSessionsByProjectPathPage(projectPath: string, limit: number, offset: number, includeArchived = false): SessionRow[] {
     const db = getConnection();
     const normalizedProjectPath = normalizeProjectPath(projectPath);
+    const archivedFilter = includeArchived ? '' : ' AND isArchived = 0';
     return db
       .prepare(
-        `SELECT session_id, provider, project_path, jsonl_path, custom_name, created_at, updated_at
+        `SELECT session_id, provider, project_path, jsonl_path, custom_name, created_at, updated_at, isArchived
          FROM sessions
-         WHERE project_path = ?
+         WHERE project_path = ?${archivedFilter}
          ORDER BY datetime(COALESCE(updated_at, created_at)) DESC, session_id DESC
          LIMIT ? OFFSET ?`
       )
       .all(normalizedProjectPath, limit, offset) as SessionRow[];
   },
 
-  countSessionsByProjectPath(projectPath: string): number {
+  countSessionsByProjectPath(projectPath: string, includeArchived = false): number {
     const db = getConnection();
     const normalizedProjectPath = normalizeProjectPath(projectPath);
+    const archivedFilter = includeArchived ? '' : ' AND isArchived = 0';
     const row = db
       .prepare(
         `SELECT COUNT(*) AS count
          FROM sessions
-         WHERE project_path = ?`
+         WHERE project_path = ?${archivedFilter}`
       )
       .get(normalizedProjectPath) as { count: number } | undefined;
 
@@ -170,5 +174,38 @@ export const sessionsDb = {
   deleteSessionById(sessionId: string): boolean {
     const db = getConnection();
     return db.prepare('DELETE FROM sessions WHERE session_id = ?').run(sessionId).changes > 0;
+  },
+
+  getArchivedSessionsByProjectPathPage(projectPath: string, limit: number, offset: number): SessionRow[] {
+    const db = getConnection();
+    const normalizedProjectPath = normalizeProjectPath(projectPath);
+    return db
+      .prepare(
+        `SELECT session_id, provider, project_path, jsonl_path, custom_name, created_at, updated_at, isArchived
+         FROM sessions
+         WHERE project_path = ? AND isArchived = 1
+         ORDER BY datetime(COALESCE(updated_at, created_at)) DESC, session_id DESC
+         LIMIT ? OFFSET ?`
+      )
+      .all(normalizedProjectPath, limit, offset) as SessionRow[];
+  },
+
+  countArchivedSessionsByProjectPath(projectPath: string): number {
+    const db = getConnection();
+    const normalizedProjectPath = normalizeProjectPath(projectPath);
+    const row = db
+      .prepare(
+        `SELECT COUNT(*) AS count
+         FROM sessions
+         WHERE project_path = ? AND isArchived = 1`
+      )
+      .get(normalizedProjectPath) as { count: number } | undefined;
+
+    return Number(row?.count ?? 0);
+  },
+
+  updateSessionIsArchivedById(sessionId: string, isArchived: boolean): boolean {
+    const db = getConnection();
+    return db.prepare('UPDATE sessions SET isArchived = ? WHERE session_id = ?').run(isArchived ? 1 : 0, sessionId).changes > 0;
   },
 };

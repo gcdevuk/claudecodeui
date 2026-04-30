@@ -48,6 +48,9 @@ export type SidebarProjectListProps = {
   onStartEditingSession: (sessionId: string, initialName: string) => void;
   onCancelEditingSession: () => void;
   onSaveEditingSession: (projectName: string, sessionId: string, summary: string, provider: LLMProvider) => void;
+  showArchivedSessions: boolean;
+  archivedSessionsByProject: Map<string, ProjectSession[]>;
+  onRestoreSession: (sessionId: string) => void;
   t: TFunction;
 };
 
@@ -87,6 +90,9 @@ export default function SidebarProjectList({
   onStartEditingSession,
   onCancelEditingSession,
   onSaveEditingSession,
+  showArchivedSessions,
+  archivedSessionsByProject,
+  onRestoreSession,
   t,
 }: SidebarProjectListProps) {
   const state = (
@@ -151,6 +157,9 @@ export default function SidebarProjectList({
               onStartEditingSession={onStartEditingSession}
               onCancelEditingSession={onCancelEditingSession}
               onSaveEditingSession={onSaveEditingSession}
+              archivedSessions={(archivedSessionsByProject.get(project.projectId) || []).map(s => ({ ...s, __provider: 'claude' as const }))}
+              showArchived={showArchivedSessions}
+              onRestoreSession={onRestoreSession}
               t={t}
             />
           ))}

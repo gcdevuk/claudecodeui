@@ -79,10 +79,11 @@ export const sessionsService = {
   },
 
   /**
-   * Deletes one persisted session row by id.
+   * Deletes or archives one persisted session by id.
    *
-   * When `deletedFromDisk` is true and a session `jsonl_path` exists, the path
-   * is deleted from disk before the DB row is removed.
+   * When `deletedFromDisk` is true, the JSONL file is removed from disk and
+   * the DB row is deleted (hard delete). When false, the session is archived
+   * (hidden from sidebar but preserved in DB).
    */
   async deleteSessionById(
     sessionId: string,
@@ -96,20 +97,42 @@ export const sessionsService = {
       });
     }
 
-    let removedFromDisk = false;
-    if (deletedFromDisk && session.jsonl_path) {
-      removedFromDisk = await removeFileIfExists(session.jsonl_path);
+    if (deletedFromDisk) {
+      let removedFromDisk = false;
+      if (session.jsonl_path) {
+        removedFromDisk = await removeFileIfExists(session.jsonl_path);
+      }
+
+      const deleted = sessionsDb.deleteSessionById(sessionId);
+      if (!deleted) {
+        throw new AppError(`Session "${sessionId}" was not found.`, {
+          code: 'SESSION_NOT_FOUND',
+          statusCode: 404,
+        });
+      }
+
+      return { sessionId, deletedFromDisk: removedFromDisk };
     }
 
-    const deleted = sessionsDb.deleteSessionById(sessionId);
-    if (!deleted) {
+    // Soft delete: archive the session (hide from sidebar, preserve data)
+    sessionsDb.updateSessionIsArchivedById(sessionId, true);
+    return { sessionId, deletedFromDisk: false };
+  },
+
+  /**
+   * Restores an archived session, making it visible in the sidebar again.
+   */
+  restoreSessionById(sessionId: string): { sessionId: string } {
+    const session = sessionsDb.getSessionById(sessionId);
+    if (!session) {
       throw new AppError(`Session "${sessionId}" was not found.`, {
         code: 'SESSION_NOT_FOUND',
         statusCode: 404,
       });
     }
 
-    return { sessionId, deletedFromDisk: removedFromDisk };
+    sessionsDb.updateSessionIsArchivedById(sessionId, false);
+    return { sessionId };
   },
 
   /**

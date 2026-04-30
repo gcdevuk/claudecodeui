@@ -129,8 +129,20 @@
     "sessionCount_one": "This project contains {{count}} conversation.",
     "sessionCount_other": "This project contains {{count}} conversations.",
     "removeFromSidebar": "Remove from sidebar only",
+    "removeSessionFromSidebar": "Remove from sidebar",
     "deleteAllData": "Delete all data permanently",
+    "deleteSessionPermanently": "Delete permanently",
     "allConversationsDeleted": "The project will be removed from the sidebar. Your files, memories, and session data will be preserved.",
-    "cannotUndo": "You can re-add the project later."
+    "cannotUndo": "You can re-add the project later.",
+    "sessionArchiveNote": "The session will be hidden but can be restored later."
+  },
+  "archived": {
+    "showArchived": "Show archived",
+    "hideArchived": "Hide archived",
+    "restore": "Restore session",
+    "restoreFailed": "Failed to restore session. Please try again.",
+    "restoreError": "Error restoring session. Please try again.",
+    "archivedCount_one": "{{count}} archived session",
+    "archivedCount_other": "{{count}} archived sessions"
   }
 }

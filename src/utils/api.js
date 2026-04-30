@@ -78,10 +78,20 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ displayName }),
     }),
-  deleteSession: (sessionId) =>
-    authenticatedFetch(`/api/providers/sessions/${sessionId}`, {
+  deleteSession: (sessionId, deletedFromDisk = false) => {
+    const params = new URLSearchParams();
+    if (deletedFromDisk) params.set('deletedFromDisk', 'true');
+    const qs = params.toString();
+    return authenticatedFetch(`/api/providers/sessions/${sessionId}${qs ? `?${qs}` : ''}`, {
       method: 'DELETE',
+    });
+  },
+  restoreSession: (sessionId) =>
+    authenticatedFetch(`/api/providers/sessions/${sessionId}/restore`, {
+      method: 'POST',
     }),
+  fetchArchivedSessions: (projectId, limit = 20, offset = 0) =>
+    authenticatedFetch(`/api/projects/${projectId}/archived-sessions?limit=${limit}&offset=${offset}`),
   renameSession: (sessionId, summary) =>
     authenticatedFetch(`/api/providers/sessions/${sessionId}`, {
       method: 'PUT',

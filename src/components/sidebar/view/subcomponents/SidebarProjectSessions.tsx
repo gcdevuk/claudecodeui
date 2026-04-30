@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Archive, RotateCcw, Plus } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
 import { Button } from '../../../../shared/view/ui';
@@ -11,6 +11,8 @@ type SidebarProjectSessionsProps = {
   project: Project;
   isExpanded: boolean;
   sessions: SessionWithProvider[];
+  archivedSessions: SessionWithProvider[];
+  showArchived: boolean;
   selectedSession: ProjectSession | null;
   initialSessionsLoaded: boolean;
   hasMoreSessions: boolean;
@@ -30,6 +32,7 @@ type SidebarProjectSessionsProps = {
     sessionTitle: string,
     provider: LLMProvider,
   ) => void;
+  onRestoreSession: (sessionId: string) => void;
   onLoadMoreSessions: (projectId: string) => void;
   onNewSession: (project: Project) => void;
   t: TFunction;
@@ -57,6 +60,8 @@ export default function SidebarProjectSessions({
   project,
   isExpanded,
   sessions,
+  archivedSessions,
+  showArchived,
   selectedSession,
   initialSessionsLoaded,
   hasMoreSessions,
@@ -71,6 +76,7 @@ export default function SidebarProjectSessions({
   onProjectSelect,
   onSessionSelect,
   onDeleteSession,
+  onRestoreSession,
   onLoadMoreSessions,
   onNewSession,
   t,
@@ -144,6 +150,49 @@ export default function SidebarProjectSessions({
             >
               {isLoadingMoreSessions ? t('sessions.loadingSessions') : 'Load more sessions'}
             </Button>
+          )}
+
+          {showArchived && archivedSessions.length > 0 && (
+            <>
+              <div className="flex items-center gap-2 px-2 pt-3 pb-1">
+                <Archive className="h-3 w-3 text-muted-foreground" />
+                <span className="text-xs font-medium text-muted-foreground">
+                  {t('archived.archivedCount', { count: archivedSessions.length })}
+                </span>
+              </div>
+              {archivedSessions.map((session) => (
+                <div key={session.id} className="group/archived relative opacity-50">
+                  <div className="pointer-events-none">
+                    <SidebarSessionItem
+                      project={project}
+                      session={session}
+                      selectedSession={selectedSession}
+                      currentTime={currentTime}
+                      editingSession={null}
+                      editingSessionName=""
+                      onEditingSessionNameChange={() => {}}
+                      onStartEditingSession={() => {}}
+                      onCancelEditingSession={() => {}}
+                      onSaveEditingSession={() => {}}
+                      onProjectSelect={onProjectSelect}
+                      onSessionSelect={onSessionSelect}
+                      onDeleteSession={() => {}}
+                      t={t}
+                    />
+                  </div>
+                  <button
+                    className="pointer-events-auto absolute right-2 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded opacity-0 transition-opacity hover:bg-accent group-hover/archived:opacity-100"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRestoreSession(session.id);
+                    }}
+                    title={t('archived.restore')}
+                  >
+                    <RotateCcw className="h-3 w-3 text-muted-foreground" />
+                  </button>
+                </div>
+              ))}
+            </>
           )}
         </>
       )}

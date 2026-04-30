@@ -48,6 +48,9 @@ type SidebarProjectItemProps = {
   onStartEditingSession: (sessionId: string, initialName: string) => void;
   onCancelEditingSession: () => void;
   onSaveEditingSession: (projectName: string, sessionId: string, summary: string, provider: LLMProvider) => void;
+  archivedSessions: SessionWithProvider[];
+  showArchived: boolean;
+  onRestoreSession: (sessionId: string) => void;
   t: TFunction;
 };
 
@@ -89,6 +92,9 @@ export default function SidebarProjectItem({
   onStartEditingSession,
   onCancelEditingSession,
   onSaveEditingSession,
+  archivedSessions,
+  showArchived,
+  onRestoreSession,
   t,
 }: SidebarProjectItemProps) {
   // Project identity is tracked by the DB-assigned `projectId` everywhere
@@ -407,6 +413,8 @@ export default function SidebarProjectItem({
         project={project}
         isExpanded={isExpanded}
         sessions={sessions}
+        archivedSessions={archivedSessions}
+        showArchived={showArchived}
         selectedSession={selectedSession}
         initialSessionsLoaded={initialSessionsLoaded}
         hasMoreSessions={Boolean(project.sessionMeta?.hasMore)}
@@ -421,6 +429,7 @@ export default function SidebarProjectItem({
         onProjectSelect={onProjectSelect}
         onSessionSelect={onSessionSelect}
         onDeleteSession={onDeleteSession}
+        onRestoreSession={onRestoreSession}
         onLoadMoreSessions={onLoadMoreSessions}
         onNewSession={onNewSession}
         t={t}

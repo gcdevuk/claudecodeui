@@ -102,6 +102,11 @@ function Sidebar({
     setDeleteConfirmation,
     setSessionDeleteConfirmation,
     setShowVersionModal,
+    showArchivedSessions,
+    archivedSessionsByProject,
+    toggleShowArchivedSessions,
+    fetchArchivedSessions,
+    restoreSession,
   } = useSidebarController({
     projects,
     selectedProject,
@@ -179,6 +184,9 @@ function Sidebar({
     onSaveEditingSession: (projectName: string, sessionId: string, summary: string, provider: LLMProvider) => {
       void updateSessionSummary(projectName, sessionId, summary, provider);
     },
+    showArchivedSessions,
+    archivedSessionsByProject,
+    onRestoreSession: restoreSession,
     t,
   };
 
@@ -266,6 +274,8 @@ function Sidebar({
             isRefreshing={isRefreshing}
             onCreateProject={() => setShowNewProject(true)}
             onCollapseSidebar={handleCollapseSidebar}
+            showArchivedSessions={showArchivedSessions}
+            onToggleArchivedSessions={toggleShowArchivedSessions}
             updateAvailable={updateAvailable}
             releaseInfo={releaseInfo}
             latestVersion={latestVersion}

@@ -55,6 +55,8 @@ type SidebarContentProps = {
   isRefreshing: boolean;
   onCreateProject: () => void;
   onCollapseSidebar: () => void;
+  showArchivedSessions: boolean;
+  onToggleArchivedSessions: () => void;
   updateAvailable: boolean;
   releaseInfo: ReleaseInfo | null;
   latestVersion: string | null;
@@ -83,6 +85,8 @@ export default function SidebarContent({
   isRefreshing,
   onCreateProject,
   onCollapseSidebar,
+  showArchivedSessions,
+  onToggleArchivedSessions,
   updateAvailable,
   releaseInfo,
   latestVersion,
@@ -114,6 +118,8 @@ export default function SidebarContent({
         isRefreshing={isRefreshing}
         onCreateProject={onCreateProject}
         onCollapseSidebar={onCollapseSidebar}
+        showArchivedSessions={showArchivedSessions}
+        onToggleArchivedSessions={onToggleArchivedSessions}
         t={t}
       />
 
