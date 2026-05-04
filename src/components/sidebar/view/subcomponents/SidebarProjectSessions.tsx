@@ -162,26 +162,25 @@ export default function SidebarProjectSessions({
               </div>
               {archivedSessions.map((session) => (
                 <div key={session.id} className="group/archived relative opacity-50">
-                  <div className="pointer-events-none">
-                    <SidebarSessionItem
-                      project={project}
-                      session={session}
-                      selectedSession={selectedSession}
-                      currentTime={currentTime}
-                      editingSession={null}
-                      editingSessionName=""
-                      onEditingSessionNameChange={() => {}}
-                      onStartEditingSession={() => {}}
-                      onCancelEditingSession={() => {}}
-                      onSaveEditingSession={() => {}}
-                      onProjectSelect={onProjectSelect}
-                      onSessionSelect={onSessionSelect}
-                      onDeleteSession={() => {}}
-                      t={t}
-                    />
-                  </div>
+                  <SidebarSessionItem
+                    project={project}
+                    session={session}
+                    selectedSession={selectedSession}
+                    currentTime={currentTime}
+                    editingSession={null}
+                    editingSessionName=""
+                    onEditingSessionNameChange={() => {}}
+                    onStartEditingSession={() => {}}
+                    onCancelEditingSession={() => {}}
+                    onSaveEditingSession={() => {}}
+                    onProjectSelect={onProjectSelect}
+                    onSessionSelect={onSessionSelect}
+                    onDeleteSession={() => {}}
+                    isArchived
+                    t={t}
+                  />
                   <button
-                    className="pointer-events-auto absolute right-2 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded opacity-0 transition-opacity hover:bg-accent group-hover/archived:opacity-100"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded opacity-0 transition-opacity hover:bg-accent group-hover/archived:opacity-100"
                     onClick={(e) => {
                       e.stopPropagation();
                       onRestoreSession(session.id);
